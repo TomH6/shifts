@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1f5a32">
+<title>סידור עבודה</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f7f2,#0e1610);--sheet:light-dark(#fff,#16211a);--ink:light-dark(#14231a,#e8f0ea);
+--mute:light-dark(#5d6f63,#9db0a3);--line:light-dark(#dfe7e0,#2a3a2f);--leaf:#1f5a32;--leaf2:light-dark(#e3efe5,#1d3324);
+--gold:#f2b705;--gap:light-dark(#fff6d6,#3a3112);--bad:light-dark(#c62a1c,#ff7b6b);--badbg:light-dark(#fde7e4,#3a1814);--me:light-dark(#dff1ff,#14304a)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+[hidden]{display:none!important}
+header{background:var(--leaf);color:#fff;padding:14px max(4vw,14px) 0}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;justify-content:space-between;max-width:1240px;margin:auto}
+h1{margin:0;font-size:clamp(22px,4vw,32px);line-height:1.1;font-weight:700}
+.who{display:flex;align-items:center;gap:8px;font-size:14px}
+.ib{min-width:44px;height:44px;border-radius:12px;border:1px solid #ffffff55;background:#ffffff14;color:#fff;padding:0 12px;white-space:nowrap}
+.ib:hover{background:#ffffff2a}
+nav{display:flex;gap:4px;max-width:1240px;margin:12px auto 0;overflow-x:auto}
+nav button{border:0;background:none;color:#d6e8da;padding:10px 16px;border-radius:12px 12px 0 0;min-height:44px;white-space:nowrap;font-weight:500}
+nav button.on{background:var(--bg);color:var(--ink)}
+main{max-width:1240px;margin:auto;padding:16px max(4vw,14px) 40px}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;justify-content:space-between;margin-bottom:12px}
+.wk{display:flex;align-items:center;gap:6px}
+.wk b{font-size:18px;font-weight:500;white-space:nowrap;min-width:9.5em;text-align:center}
+.wb{min-width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--sheet);padding:0 12px;white-space:nowrap}
+.pills{display:flex;flex-wrap:wrap;gap:6px;font-size:14px}
+.pill{background:var(--leaf2);border-radius:99px;padding:4px 12px;white-space:nowrap}
+.pill.w{background:var(--gold);color:#1b1500;white-space:normal}.pill.r{background:var(--bad);color:#fff}
+.note{font-size:13px;color:var(--mute);margin:0 0 10px}
+.demo{background:var(--gap);border-radius:12px;padding:8px 12px;font-size:14px;margin-bottom:12px}
+select.me{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--sheet);padding:0 10px;font-size:16px}
+/* grid */
+.grid{background:var(--sheet);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+table{border-collapse:collapse;width:100%;table-layout:fixed}
+th,td{border-bottom:1px solid var(--line);border-inline-start:1px solid var(--line);padding:0}
+thead th{background:var(--leaf2);font-weight:500;padding:8px 4px;font-size:15px}
+thead th small{display:block;color:var(--mute);font-weight:400;font-size:13px}
+th.today{background:var(--gold);color:#1b1500}th.today small{color:#3b3000}
+tbody th{text-align:start;padding:10px 12px;font-weight:500;font-size:15px;line-height:1.3}
+.tm{display:block;font-size:13px;color:var(--mute);font-weight:400;white-space:nowrap;direction:ltr;text-align:right}
+.c{display:flex;flex-direction:column;justify-content:center;align-items:center;width:100%;min-height:64px;border:0;background:none;padding:6px 4px;text-align:center;gap:2px}
+.edit .c:hover{background:var(--leaf2)}
+.c:disabled{cursor:default;color:inherit}
+.c .n{font-weight:500;font-size:16px;display:flex;align-items:center;gap:6px}
+.c .x{font-size:12px;color:var(--mute)}
+.dot{width:9px;height:9px;border-radius:50%;flex:none;display:inline-block}
+.c.gap{background:var(--gap)}.c.gap .x{color:light-dark(#7a5c00,#f2d36b)}
+.c.off{background:repeating-linear-gradient(135deg,transparent 0 7px,var(--line) 7px 8px)}
+.c.bad{background:var(--badbg)}.c.bad .x{color:var(--bad);font-weight:500}
+.c.tent .n{opacity:.75;font-style:italic}
+.c.mine{background:var(--me);box-shadow:inset 0 0 0 2px #3b8ed8}
+.days{display:none;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:10px}
+.days button{flex:1 0 auto;min-width:52px;min-height:52px;border-radius:12px;border:1px solid var(--line);background:var(--sheet);line-height:1.15;padding:4px 8px}
+.days button small{display:block;font-size:13px;color:var(--mute)}
+.days button.on{background:var(--leaf);color:#fff;border-color:var(--leaf)}.days button.on small{color:#d6e8da}
+.days button i{display:block;width:6px;height:6px;margin:3px auto 0;border-radius:50%;background:var(--gold)}
+.list{display:none;background:var(--sheet);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border-bottom:1px solid var(--line)}
+.row:last-child{border:0}
+.row .lb{padding:12px 14px;font-weight:500;line-height:1.3}
+.row .c{align-items:flex-start;padding-inline:14px;text-align:start}
+@media(max-width:760px){.grid{display:none}.days{display:flex}.list{display:block}}
+h2{font-size:20px;margin:28px 0 10px}
+.panel{background:var(--sheet);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.mylist{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.mylist li{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:6px 0}
+.mylist li:last-child{border:0}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.btn{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--sheet);padding:0 14px}
+.btn.p{background:var(--leaf);border-color:var(--leaf);color:#fff}
+.btn.d{color:var(--bad)}
+.bars{display:grid;gap:6px}
+.br{display:grid;grid-template-columns:7em minmax(0,1fr) 2.5em;align-items:center;gap:10px;font-size:15px}
+.br span:last-child{text-align:left;font-variant-numeric:tabular-nums}
+.trk{height:12px;background:var(--leaf2);border-radius:6px;overflow:hidden}.trk div{height:100%;border-radius:6px}
+/* constraints */
+.av{display:grid;gap:8px}
+.avd{display:grid;grid-template-columns:6.5em minmax(0,1fr);align-items:center;gap:10px;border-bottom:1px solid var(--line);padding:6px 0}
+.avd:last-child{border:0}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 12px}
+.seg button.on[data-v=ok]{background:var(--leaf);color:#fff;border-color:var(--leaf)}
+.seg button.on[data-v=am],.seg button.on[data-v=pm]{background:var(--gold);color:#1b1500;border-color:var(--gold)}
+.seg button.on[data-v=off]{background:var(--bad);color:#fff;border-color:var(--bad)}
+textarea{width:100%;min-height:80px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:10px;font-size:16px}
+.ok{color:var(--leaf);font-weight:500}
+.at td,.at th{padding:8px 6px;text-align:center;font-size:14px}
+.at tbody th{text-align:start}
+.at td.off{background:var(--badbg);color:var(--bad);font-weight:500}.at td.am,.at td.pm{background:var(--gap)}
+.at tr.none th,.at tr.none td{color:var(--mute)}
+.scroll{overflow-x:auto}
+/* settings */
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:99px;padding:2px 4px 2px 12px;background:var(--bg)}
+.chip button{border:0;background:none;width:32px;height:32px;border-radius:50%;color:var(--mute)}
+.add{display:flex;gap:8px;flex-wrap:wrap}
+.add input,.sh input[type=text],.sh input[type=time]{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 10px;font-size:16px}
+.add input{flex:1 1 160px}
+.sh{border-top:1px solid var(--line);padding:12px 0;display:grid;gap:8px}
+.sh .l1{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sh .l1 input[type=text]{flex:1 1 200px}
+.dz{display:flex;flex-wrap:wrap;gap:6px}
+.dz label{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:10px;padding:6px 10px;min-height:40px}
+.dz input{width:18px;height:18px;accent-color:var(--leaf)}
+.er{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;border-bottom:1px solid var(--line);padding:8px 0}
+.er .en{flex:1 1 8em;display:flex;align-items:center;gap:6px;font-weight:500}
+.ec{font-size:20px;font-weight:700;letter-spacing:.15em;font-variant-numeric:tabular-nums;min-width:4.5em;text-align:center}
+.ec.none{font-size:14px;font-weight:400;letter-spacing:0;color:var(--bad)}
+/* picker */
+.ov{position:fixed;inset:0;background:#0008;display:none;align-items:flex-end;justify-content:center;z-index:9}
+.ov.open{display:flex}
+.pk{background:var(--sheet);width:min(560px,100%);max-height:88vh;overflow:auto;border-radius:20px 20px 0 0;padding:16px 16px 22px}
+@media(min-width:761px){.ov{align-items:center}.pk{border-radius:20px}}
+.pk h3{margin:0;font-size:20px}.pk p{margin:2px 0 12px;color:var(--mute);font-size:14px}
+.emps{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.emp{min-height:52px;border-radius:12px;border:1px solid var(--line);background:var(--bg);text-align:start;padding:6px 10px;display:flex;flex-direction:column;justify-content:center}
+.emp .n{display:flex;align-items:center;gap:6px;font-weight:500}
+.emp small{color:var(--mute);font-size:13px;line-height:1.2}
+.emp.sel{border:2px solid var(--leaf);background:var(--leaf2)}
+.emp.warn small{color:light-dark(#7a5c00,#f2d36b)}.emp.bad small{color:var(--bad)}
+.pk .add{margin-top:12px}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:10}
+.toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1>סידור עבודה</h1>
+    <div class="who"><span id="whoTxt"></span><button class="ib" id="login">כניסת מנהל</button></div>
+  </div>
+  <nav>
+    <button data-tab="sched" class="on">הסידור</button>
+    <button data-tab="avail">אילוצים</button>
+    <button data-tab="set" id="setTab" hidden>הגדרות</button>
+  </nav>
+</header>
+<main>
+  <div class="demo" id="demo" hidden>מצב הדגמה – הנתונים נשמרים רק במכשיר הזה עד שמחברים את Firebase.</div>
+
+  <!-- schedule -->
+  <section id="sched">
+    <div class="bar">
+      <div class="wk">
+        <button class="wb" id="prev" aria-label="שבוע קודם">›</button>
+        <b id="wlabel" dir="ltr"></b>
+        <button class="wb" id="next" aria-label="שבוע הבא">‹</button>
+        <button class="wb" id="today">השבוע</button>
+      </div>
+      <div class="pills" id="stat"></div>
+    </div>
+    <div class="bar" id="meBar">
+      <label>אני: <select class="me" id="me" aria-label="בחר את השם שלך"></select></label>
+    </div>
+    <div class="days" id="days"></div>
+    <div class="list" id="list"></div>
+    <div class="grid"><table id="tbl"></table></div>
+
+    <div id="mine" hidden>
+      <h2 id="mineT"></h2>
+      <div class="panel"><ul class="mylist" id="mineL"></ul></div>
+    </div>
+
+    <h2>שיתוף</h2>
+    <div class="panel">
+      <div class="acts" style="margin-top:0">
+        <button class="btn p" id="share">שתף תמונה של הסידור</button>
+        <button class="btn mgr" id="copyPrev" hidden>העתק מהשבוע הקודם</button>
+        <button class="btn d mgr" id="clear" hidden>נקה שבוע</button>
+      </div>
+      <img id="shot" alt="תמונת סידור העבודה" hidden style="width:100%;border-radius:12px;border:1px solid var(--line);display:block;margin-top:12px">
+    </div>
+
+    <div class="mgr" hidden>
+      <h2>משמרות לכל עובד השבוע</h2>
+      <div class="panel"><div class="bars" id="bars"></div></div>
+    </div>
+  </section>
+
+  <!-- constraints -->
+  <section id="avail" hidden>
+    <div class="bar">
+      <div class="wk">
+        <button class="wb" id="aprev" aria-label="שבוע קודם">›</button>
+        <b id="alabel" dir="ltr"></b>
+        <button class="wb" id="anext" aria-label="שבוע הבא">‹</button>
+      </div>
+    </div>
+    <div id="avWorker">
+      <div class="panel">
+        <p class="note" id="avIntro">סמן לכל יום אם אתה יכול לעבוד, ולחץ "שלח".</p>
+        <label>השם שלי: <select class="me" id="avMe" aria-label="בחר את השם שלך"></select></label>
+        <div id="avCodeRow" style="margin-top:10px"><label>הקוד האישי שלי: <input id="avCode" class="me" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" style="width:6em;text-align:center;letter-spacing:.2em" dir="ltr" aria-label="קוד אישי"></label>
+          <span class="note" style="display:block;margin-top:4px">את הקוד מקבלים מהמנהל. הטלפון יזכור אותו אחרי השליחה הראשונה.</span></div>
+        <div class="av" id="avDays" style="margin-top:12px"></div>
+        <label for="avNote" style="display:block;margin-top:12px">הערה למנהל (לא חובה)</label>
+        <textarea id="avNote" maxlength="280" placeholder="למשל: ביום שלישי יכול רק עד 12"></textarea>
+        <div class="acts"><button class="btn p" id="avSend">שלח אילוצים</button><span id="avState" class="note" style="align-self:center;margin:0"></span></div>
+      </div>
+    </div>
+    <div id="avMgr" hidden>
+      <div class="pills" id="avStat" style="margin-bottom:10px"></div>
+      <div class="panel scroll"><table class="at" id="avTbl"></table></div>
+      <div id="avNotes"></div>
+    </div>
+  </section>
+
+  <!-- settings -->
+  <section id="set" hidden>
+    <h2 style="margin-top:0">עובדים</h2>
+    <div class="panel">
+      <p class="note">לכל עובד יש קוד אישי של 4 ספרות שאיתו הוא מגיש אילוצים. מסור לכל עובד את הקוד שלו.</p>
+      <div id="emps"></div>
+      <div class="acts" style="margin:10px 0"><button class="btn" id="genAll">צור קוד לכל מי שאין לו</button></div>
+      <form class="add" id="addEmp"><input id="empName" placeholder="שם עובד חדש" aria-label="שם עובד חדש"><button class="btn p">הוסף</button></form>
+    </div>
+    <h2>משמרות וימים</h2>
+    <div class="panel">
+      <p class="note">סמן באילו ימים כל משמרת צריכה עובד. משמרת שמתחילה לפני 12:00 נחשבת "בוקר" לצורך האילוצים.</p>
+      <div id="shifts"></div>
+      <div class="acts"><button class="btn" id="addShift">+ משמרת חדשה</button>
+      <label class="btn" style="display:inline-flex;align-items:center;gap:8px"><input type="checkbox" id="sat" style="width:18px;height:18px;accent-color:var(--leaf)"> להציג גם שבת</label></div>
+    </div>
+    <h2>מנהלים</h2>
+    <div class="panel">
+      <p class="note">מנהלים נכנסים עם חשבון Google של כתובת המייל שכאן, ויכולים לערוך את הסידור.</p>
+      <div class="chips" id="mgrs"></div>
+      <form class="add" id="addMgr"><input id="mgrEmail" type="email" dir="ltr" placeholder="name@gmail.com" aria-label="מייל של מנהל"><button class="btn p">הוסף מנהל</button></form>
+    </div>
+  </section>
+</main>
+
+<div class="ov" id="ov">
+  <div class="pk" role="dialog" aria-modal="true" aria-labelledby="pkT">
+    <h3 id="pkT"></h3><p id="pkS"></p>
+    <div class="emps" id="pkE"></div>
+    <div class="add"><input id="pkN" placeholder="הערה (למשל 11 עד 14, או ?)" aria-label="הערה"></div>
+    <div class="acts">
+      <button class="btn p" id="pkOk">שמור</button>
+      <button class="btn d" id="pkClr">רוקן משבצת</button>
+      <button class="btn" id="pkX">ביטול</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script src="firebase-config.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

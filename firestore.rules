@@ -1,0 +1,35 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // כתובת המנהל הראשי – החלף לכתובת ה-Gmail שלך
+    function ownerEmail() { return 'YOUR_EMAIL@gmail.com'; }
+
+    function signedIn() { return request.auth != null; }
+    function email() { return request.auth.token.email.lower(); }
+    function isManager() {
+      return signedIn() && request.auth.token.email != null &&
+        (email() == ownerEmail() ||
+         exists(/databases/$(database)/documents/managers/$(email())));
+    }
+
+    // הגדרות וסידור: כולם קוראים, רק מנהלים כותבים
+    match /config/{id}   { allow read: if true; allow write: if isManager(); }
+    match /weeks/{id}    { allow read: if true; allow write: if isManager(); }
+    match /managers/{id} { allow read: if signedIn(); allow write: if isManager(); }
+
+    // קודים אישיים של עובדים: רק מנהלים רואים ועורכים
+    match /codes/{name} { allow read, write: if isManager(); }
+
+    // אילוצים: עובד מגיש רק עם הקוד האישי הנכון; רק מנהלים קוראים
+    match /avail/{id} {
+      allow read, delete: if isManager();
+      allow create, update: if signedIn()
+        && request.resource.data.keys().hasOnly(['week', 'name', 'days', 'note', 'code', 'at'])
+        && request.resource.data.name is string && request.resource.data.name.size() < 40
+        && request.resource.data.note is string && request.resource.data.note.size() <= 280
+        && request.resource.data.days is map
+        && exists(/databases/$(database)/documents/codes/$(request.resource.data.name))
+        && request.resource.data.code == get(/databases/$(database)/documents/codes/$(request.resource.data.name)).data.code;
+    }
+  }
+}
