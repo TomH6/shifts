@@ -2,7 +2,7 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     // כתובת המנהל הראשי – החלף לכתובת ה-Gmail שלך
-    function ownerEmail() { return 'YOUR_EMAIL@gmail.com'; }
+    function ownerEmail() { return 'tomthehein@gmail.com'; }
 
     function signedIn() { return request.auth != null; }
     function email() { return request.auth.token.email.lower(); }
