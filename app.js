@@ -249,13 +249,13 @@ $('avDays').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if
 $('avNote').addEventListener('input',e=>{if(avDraft)avDraft.note=e.target.value});
 $('avCode').addEventListener('input',e=>{if(avDraft)avDraft.code=e.target.value.replace(/\D/g,'')});
 $('avSend').onclick=async()=>{
-  if(!S.me||!avDraft)return;const code=$('avCode').value.trim();
+  if(!S.me||!avDraft)return;if(!S.user){toast('אין חיבור לשרת – רענן את הדף');return}const code=$('avCode').value.trim();
   if(!/^\d{4}$/.test(code)){toast('הקלד את הקוד האישי (4 ספרות)');$('avCode').focus();return}const w=key(S.aw),dd={};for(const d of days())dd[d]=avDraft.days[d]||'ok';
   const id=(w+'_'+S.me).replace(/[\/]/g,'-');
   $('avSend').disabled=true;
   const data={week:w,name:S.me,days:dd,note:$('avNote').value.trim().slice(0,280),code,at:Date.now()};
   try{await store.set('avail/'+id,data);ls.set('code:'+S.me,code);ls.set('sent:'+w+':'+S.me,{days:dd,note:data.note});toast('האילוצים נשלחו, תודה!');render()}
-  catch(e){console.warn(e);toast(/permission/i.test(String(e&&e.code||e))?'הקוד שגוי – בדוק עם המנהל':'השליחה נכשלה, נסה שוב')}
+  catch(e){console.warn(e);const m=/permission/i.test(String(e&&e.code||e))?'הקוד שגוי או שעוד לא נוצר לך קוד – בדוק עם המנהל':'השליחה נכשלה ('+String(e&&e.code||'')+')';toast(m);$('avState').textContent=m}
   $('avSend').disabled=false};
 const AUTH_ERR={'auth/unauthorized-domain':'הדומיין לא מאושר – הוסף tomh6.github.io ב-Authorized domains',
  'auth/operation-not-allowed':'כניסה עם Google לא מופעלת ב-Firebase (Sign-in method)',
