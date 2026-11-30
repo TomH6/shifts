@@ -29,7 +29,7 @@ function cleanCfg(v){if(!v||!Array.isArray(v.shifts)||!Array.isArray(v.employees
 function cleanCells(v){const o={};if(v&&v.cells&&typeof v.cells==='object')for(const[k,c]of Object.entries(v.cells))if(c&&c.n)o[k]={n:String(c.n),t:String(c.t||'')};return o}
 
 // ---------------- state ----------------
-const S={cfg:JSON.parse(JSON.stringify(DEF)),cells:{},avail:{},availW:{},mgrs:[],codes:{},user:null,mgr:false,
+const S={cfg:JSON.parse(JSON.stringify(DEF)),cells:{},avail:{},availW:{},mgrs:[],codes:{},phones:{},user:null,mgr:false,
   ws:sunday(new Date()),aw:addD(sunday(new Date()),7),sel:new Date().getDay(),tab:'sched',me:ls.get('me','')};
 const days=()=>S.cfg.showSat?[0,1,2,3,4,5,6]:[0,1,2,3,4,5];
 
@@ -139,7 +139,14 @@ function renderAvail(){
   $('avWorker').hidden=false;$('avMgr').hidden=!S.mgr;
   if(S.mgr){
     const names=S.cfg.employees,got=names.filter(n=>S.availW[n]);
-    $('avStat').innerHTML='<span class="pill">'+got.length+' מתוך '+names.length+' הגישו</span>'+(names.length-got.length?'<span class="pill w">חסרים: '+esc(names.filter(n=>!S.availW[n]).join(', '))+'</span>':'');
+    const miss=names.filter(n=>!S.availW[n]);
+    $('avStat').innerHTML='<span class="pill">'+got.length+' מתוך '+names.length+' הגישו</span>';
+    $('avRem').innerHTML=miss.length?'<h2 style="margin-top:0">תזכורת למי שלא הגיש</h2><div class="panel"><div class="rem">'+
+      miss.map(n=>'<div class="er"><span class="en"><i class="dot" style="background:'+hue(n)+'"></i>'+esc(n)+'</span>'+
+        (waNum(S.phones[n])?'':'<span class="note" style="margin:0">אין מספר – תבחר איש קשר</span>')+
+        '<a class="btn p" target="_blank" rel="noopener" href="'+esc(waLink(n))+'">שלח תזכורת בוואטסאפ</a></div>').join('')+
+      '</div><div class="acts"><a class="btn" target="_blank" rel="noopener" href="'+esc(waGroup(miss))+'">הודעה אחת לקבוצה עם כל השמות</a></div></div>':
+      '<p class="pill" style="display:inline-block">כולם הגישו</p>';
     $('avTbl').innerHTML='<thead><tr><th>עובד</th>'+ds.map(d=>'<th>'+SH[d]+'<small style="display:block;color:var(--mute);font-weight:400">'+dm(addD(S.aw,d))+'</small></th>').join('')+'</tr></thead><tbody>'+
       names.map(n=>{const a=S.availW[n];return '<tr class="'+(a?'':'none')+'"><th>'+esc(n)+'</th>'+ds.map(d=>{const v=a?.days?.[d];return a?'<td class="'+(v||'')+'">'+(v&&v!=='ok'?AV[v]:'✓')+'</td>':'<td>—</td>'}).join('')+'</tr>'}).join('')+'</tbody>';
     const notes=names.filter(n=>S.availW[n]?.note);
@@ -162,6 +169,7 @@ function renderAvail(){
 function renderSet(){
   $('emps').innerHTML=S.cfg.employees.map((e,i)=>{const c=S.codes[e]||'';return '<div class="er"><span class="en"><i class="dot" style="background:'+hue(e)+'"></i>'+esc(e)+'</span>'+
     '<span class="ec'+(c?'':' none')+'" dir="ltr">'+(c?esc(c):'אין קוד')+'</span>'+
+    '<input class="ph" type="tel" dir="ltr" inputmode="tel" placeholder="050-0000000" aria-label="טלפון של '+esc(e)+'" data-ph="'+i+'" value="'+esc(S.phones[e]||'')+'">'+
     '<button class="btn" data-gen="'+i+'">'+(c?'קוד חדש':'צור קוד')+'</button><button class="btn d" data-rm="'+i+'" aria-label="הסר '+esc(e)+'">הסר</button></div>'}).join('');
   $('shifts').innerHTML=S.cfg.shifts.map((s,i)=>'<div class="sh" data-i="'+i+'"><div class="l1"><input type="text" data-f="name" value="'+esc(s.name)+'" aria-label="שם משמרת">'+
     '<input type="time" data-f="start" value="'+esc(s.start)+'" aria-label="התחלה"><span>עד</span><input type="time" data-f="end" value="'+esc(s.end)+'" aria-label="סיום">'+
@@ -203,7 +211,7 @@ async function seedOnce(){if(seeded)return;seeded=true;
 let wasMgr=null;
 function mgrChanged(){if(wasMgr===S.mgr)return;wasMgr=S.mgr;if(S.mgr&&store&&$('demo').hidden)seedOnce();
   if(unC){unC();unC=null}S.codes={};
-  if(S.mgr)unC=store.watchCol('codes',null,null,list=>{const m={};for(const x of list)m[String(x.id)]=String(x.code||'');S.codes=m;render()});
+  if(S.mgr)unC=store.watchCol('codes',null,null,list=>{const m={},ph={};for(const x of list){m[String(x.id)]=String(x.code||'');ph[String(x.id)]=String(x.phone||'')}S.codes=m;S.phones=ph;render()});
   watchWeek();watchAvailWeek()}
 function toMap(list){const m={};for(const a of list)if(a&&a.name)m[String(a.name)]={days:a.days&&typeof a.days==='object'?a.days:{},note:String(a.note||'')};return m}
 let cfgT;const saveCfg=(now)=>{clearTimeout(cfgT);const go=()=>store.set('config/main',JSON.parse(JSON.stringify(S.cfg))).catch(fail);if(now===false)cfgT=setTimeout(go,600);else go();render()};
@@ -265,9 +273,19 @@ const AUTH_ERR={'auth/unauthorized-domain':'הדומיין לא מאושר – �
 function authErr(e){const c=String(e&&e.code||e||'');const t=AUTH_ERR[c]||('הכניסה נכשלה ('+c+')');toast(t);const el=$('authErr');if(el){el.textContent=t;el.hidden=false}}
 $('login').onclick=async()=>{try{if(S.mgr||S.user?.email)await store.logout();else await store.login()}catch(e){console.warn(e);authErr(e)}};
 const newCode=()=>String(Math.floor(1000+Math.random()*9000));
-function setCode(n){const c=newCode();S.codes[n]=c;store.set('codes/'+n,{code:c,at:Date.now()}).catch(fail);render();return c}
+function setCode(n){const c=newCode();S.codes[n]=c;store.set('codes/'+n,{code:c,phone:S.phones[n]||'',at:Date.now()}).catch(fail);render();return c}
 $('addEmp').addEventListener('submit',e=>{e.preventDefault();const n=$('empName').value.trim().replace(/\//g,'-').slice(0,38);if(!n)return;
   if(!S.cfg.employees.includes(n)){S.cfg.employees.push(n);saveCfg();const c=setCode(n);toast('הקוד של '+n+': '+c)}$('empName').value=''});
+function waNum(p){p=String(p||'').replace(/\D/g,'');if(p.startsWith('0'))p='972'+p.slice(1);return p.length>=11?p:''}
+const APP_URL='https://tomh6.github.io/shifts/#avail';
+function waLink(name){const ds=days(),last=addD(S.aw,ds.length-1);
+  const t='היי '+name+', תזכורת להגיש אילוצים לשבוע '+dm(S.aw)+'–'+dm(last)+' באפליקציית סידור העבודה:\n'+APP_URL;
+  const n=waNum(S.phones[name]);return 'https://wa.me/'+n+'?text='+encodeURIComponent(t)}
+function waGroup(names){const ds=days(),last=addD(S.aw,ds.length-1);
+  const t='תזכורת: עוד לא הגישו אילוצים לשבוע '+dm(S.aw)+'–'+dm(last)+':\n'+names.join(', ')+'\n\nלהגשה: '+APP_URL;
+  return 'https://wa.me/?text='+encodeURIComponent(t)}
+$('emps').addEventListener('change',e=>{const i=e.target.dataset.ph;if(i==null)return;const n=S.cfg.employees[+i],ph=e.target.value.trim().slice(0,20);
+  S.phones[n]=ph;if(!S.codes[n])S.codes[n]=newCode();store.set('codes/'+n,{code:S.codes[n],phone:ph,at:Date.now()}).then(()=>toast('נשמר'),fail)});
 $('genAll').onclick=()=>{const miss=S.cfg.employees.filter(n=>!S.codes[n]);if(!miss.length){toast('לכל העובדים כבר יש קוד');return}miss.forEach(setCode);toast('נוצרו '+miss.length+' קודים')};
 $('emps').addEventListener('click',e=>{
   const g=e.target.closest('[data-gen]');if(g){const n=S.cfg.employees[+g.dataset.gen];
@@ -363,6 +381,7 @@ $('share').onclick=async()=>{
     if(!S.mgr&&S.tab==='set')setTab('sched');
     render();
   });
+  if(location.hash==='#avail')setTab('avail');
   if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();
 render();
