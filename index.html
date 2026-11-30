@@ -200,7 +200,13 @@ textarea{width:100%;min-height:80px;border-radius:12px;border:1px solid var(--li
         <button class="wb" id="anext" aria-label="שבוע הבא">‹</button>
       </div>
     </div>
+    <div id="avMgr" hidden>
+      <div class="pills" id="avStat" style="margin-bottom:10px"></div>
+      <div class="panel scroll"><table class="at" id="avTbl"></table></div>
+      <div id="avNotes"></div>
+    </div>
     <div id="avWorker">
+      <h2 id="avFormT" hidden>הגשת האילוצים שלי</h2>
       <div class="panel">
         <p class="note" id="avIntro">סמן לכל יום אם אתה יכול לעבוד, ולחץ "שלח".</p>
         <label>השם שלי: <select class="me" id="avMe" aria-label="בחר את השם שלך"></select></label>
@@ -211,11 +217,6 @@ textarea{width:100%;min-height:80px;border-radius:12px;border:1px solid var(--li
         <textarea id="avNote" maxlength="280" placeholder="למשל: ביום שלישי יכול רק עד 12"></textarea>
         <div class="acts"><button class="btn p" id="avSend">שלח אילוצים</button><span id="avState" class="note" style="align-self:center;margin:0"></span></div>
       </div>
-    </div>
-    <div id="avMgr" hidden>
-      <div class="pills" id="avStat" style="margin-bottom:10px"></div>
-      <div class="panel scroll"><table class="at" id="avTbl"></table></div>
-      <div id="avNotes"></div>
     </div>
   </section>
 

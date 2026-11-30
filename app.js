@@ -136,7 +136,7 @@ let avDraft=null;
 function renderAvail(){
   const ds=days(),last=addD(S.aw,ds.length-1);
   $('alabel').textContent=dm(S.aw)+' – '+dm(last)+'.'+last.getFullYear();
-  $('avWorker').hidden=S.mgr;$('avMgr').hidden=!S.mgr;
+  $('avWorker').hidden=false;$('avMgr').hidden=!S.mgr;
   if(S.mgr){
     const names=S.cfg.employees,got=names.filter(n=>S.availW[n]);
     $('avStat').innerHTML='<span class="pill">'+got.length+' מתוך '+names.length+' הגישו</span>'+(names.length-got.length?'<span class="pill w">חסרים: '+esc(names.filter(n=>!S.availW[n]).join(', '))+'</span>':'');
@@ -144,8 +144,8 @@ function renderAvail(){
       names.map(n=>{const a=S.availW[n];return '<tr class="'+(a?'':'none')+'"><th>'+esc(n)+'</th>'+ds.map(d=>{const v=a?.days?.[d];return a?'<td class="'+(v||'')+'">'+(v&&v!=='ok'?AV[v]:'✓')+'</td>':'<td>—</td>'}).join('')+'</tr>'}).join('')+'</tbody>';
     const notes=names.filter(n=>S.availW[n]?.note);
     $('avNotes').innerHTML=notes.length?'<h2>הערות</h2><div class="panel"><ul class="mylist">'+notes.map(n=>'<li><span><b>'+esc(n)+':</b> '+esc(S.availW[n].note)+'</span></li>').join('')+'</ul></div>':'';
-    return;
   }
+  $('avFormT').hidden=!S.mgr;
   $('avMe').innerHTML=optNames(S.me);
   const mine=S.me?ls.get('sent:'+key(S.aw)+':'+S.me,null):null;
   if(!avDraft||avDraft.week!==key(S.aw)||avDraft.name!==S.me)avDraft={week:key(S.aw),name:S.me,days:Object.assign({},mine?.days||{}),note:mine?.note||'',code:S.me?ls.get('code:'+S.me,''):''};
