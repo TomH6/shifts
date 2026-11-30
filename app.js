@@ -42,7 +42,7 @@ async function makeFirebase(conf){
   const d=p=>F.doc(db,...p.split('/'));
   try{await A.getRedirectResult(auth)}catch(e){}
   return{
-    onUser(cb){A.onAuthStateChanged(auth,u=>{if(!u){A.signInAnonymously(auth).catch(()=>cb(null));return}cb({email:u.isAnonymous?null:u.email,name:u.displayName,anon:u.isAnonymous})})},
+    onUser(cb){A.onAuthStateChanged(auth,u=>{if(!u){A.signInAnonymously(auth).catch(e=>{console.warn(e);authErr(e);cb(null)});return}cb({email:u.isAnonymous?null:u.email,name:u.displayName,anon:u.isAnonymous})})},
     async login(){const p=new A.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});
       try{await A.signInWithPopup(auth,p)}catch(e){const c=String(e&&e.code||'');
         if(/popup-closed-by-user|cancelled-popup-request/.test(c))return;
@@ -257,7 +257,13 @@ $('avSend').onclick=async()=>{
   try{await store.set('avail/'+id,data);ls.set('code:'+S.me,code);ls.set('sent:'+w+':'+S.me,{days:dd,note:data.note});toast('האילוצים נשלחו, תודה!');render()}
   catch(e){console.warn(e);toast(/permission/i.test(String(e&&e.code||e))?'הקוד שגוי – בדוק עם המנהל':'השליחה נכשלה, נסה שוב')}
   $('avSend').disabled=false};
-$('login').onclick=async()=>{try{if(S.mgr||S.user?.email)await store.logout();else await store.login()}catch(e){console.warn(e);toast('הכניסה נכשלה')}};
+const AUTH_ERR={'auth/unauthorized-domain':'הדומיין לא מאושר – הוסף tomh6.github.io ב-Authorized domains',
+ 'auth/operation-not-allowed':'כניסה עם Google לא מופעלת ב-Firebase (Sign-in method)',
+ 'auth/admin-restricted-operation':'כניסה אנונימית לא מופעלת ב-Firebase (Sign-in method)',
+ 'auth/configuration-not-found':'Authentication לא הופעל בפרויקט Firebase',
+ 'auth/network-request-failed':'אין חיבור לאינטרנט'};
+function authErr(e){const c=String(e&&e.code||e||'');const t=AUTH_ERR[c]||('הכניסה נכשלה ('+c+')');toast(t);const el=$('authErr');if(el){el.textContent=t;el.hidden=false}}
+$('login').onclick=async()=>{try{if(S.mgr||S.user?.email)await store.logout();else await store.login()}catch(e){console.warn(e);authErr(e)}};
 const newCode=()=>String(Math.floor(1000+Math.random()*9000));
 function setCode(n){const c=newCode();S.codes[n]=c;store.set('codes/'+n,{code:c,at:Date.now()}).catch(fail);render();return c}
 $('addEmp').addEventListener('submit',e=>{e.preventDefault();const n=$('empName').value.trim().replace(/\//g,'-').slice(0,38);if(!n)return;
