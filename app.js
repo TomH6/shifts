@@ -190,8 +190,18 @@ function watchWeek(){if(unW)unW();S.cells={};const k=key(S.ws);
   render()}
 function watchAvailWeek(){if(unAW){unAW();unAW=null}S.availW={};avDraft=null;const k=key(S.aw);
   if(S.mgr)unAW=store.watchCol('avail','week',k,list=>{if(key(S.aw)!==k)return;S.availW=toMap(list);render()});render()}
+// one-time seed: the week from the paper schedule, written on the first manager login
+const SEED_WEEK='2026-11-29',SEED={open_0:'חאלד',open_1:'חאלד',open_2:'חאלד',open_3:'חאלד',open_4:'חאלד',open_5:'מאיר',
+ ns_0:'שליו',ns_1:'שליו',ns_2:'שליו',ns_3:'עידו',ns_4:'שירה',ns_5:'שירה',ta_0:'ניקו',ta_1:'לילי',ta_2:'יובל',ta_3:'יובל',ta_4:'יובל',ta_5:'שלו',
+ jr_2:['שירה','?'],jr_4:'שליו',jr_5:['עידו','11 עד 14'],sm_0:'מאיר',sm_1:'מאיר',sm_2:'מאיר',sm_3:'מאיר',sm_4:'מאיר',sm_5:'מאיר',
+ se_0:'לטיסיה',se_1:'שלו',se_2:'תמר',se_3:'לטיסיה',se_4:'תמר'};
+let seeded=false;
+async function seedOnce(){if(seeded)return;seeded=true;
+  try{if(!(await store.get('config/main')))await store.set('config/main',JSON.parse(JSON.stringify(DEF)));
+    if(!(await store.get('weeks/'+SEED_WEEK))){const cells={};for(const[k,v]of Object.entries(SEED))cells[k]=Array.isArray(v)?{n:v[0],t:v[1]}:{n:v,t:''};
+      await store.set('weeks/'+SEED_WEEK,{cells,at:Date.now()})}}catch(e){console.warn('seed',e);seeded=false}}
 let wasMgr=null;
-function mgrChanged(){if(wasMgr===S.mgr)return;wasMgr=S.mgr;
+function mgrChanged(){if(wasMgr===S.mgr)return;wasMgr=S.mgr;if(S.mgr&&store&&$('demo').hidden)seedOnce();
   if(unC){unC();unC=null}S.codes={};
   if(S.mgr)unC=store.watchCol('codes',null,null,list=>{const m={};for(const x of list)m[String(x.id)]=String(x.code||'');S.codes=m;render()});
   watchWeek();watchAvailWeek()}
