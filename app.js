@@ -259,11 +259,18 @@ async function dropDraft(){const cells={};for(const[k,c]of Object.entries(S.cell
 function renderDraftBar(){
   const el=$('draftBar');if(!S.mgr){el.hidden=true;return}el.hidden=false;
   const n=S.cfg.employees.length,got=S.cfg.employees.filter(e=>S.avail[e]).length,dr=Object.values(S.cells).filter(c=>c.d).length;
-  el.innerHTML='<span>'+(got===n?'<b>כולם הגישו אילוצים לשבוע הזה.</b>':got+' מתוך '+n+' הגישו אילוצים לשבוע הזה.')+(dr?' בטיוטה '+dr+' שיבוצים מוצעים – אפשר לשנות כל משבצת.':'')+'</span>'+
-    '<span class="acts" style="margin:0">'+(dr?'<button class="btn p" id="drOk">אשר טיוטה</button><button class="btn d" id="drNo">בטל טיוטה</button>':'<button class="btn'+(got===n?' p':'')+'" id="drMake">בנה טיוטת סידור</button>')+'</span>';
+  if(!dr)S.editDraft=false;
+  document.body.classList.toggle('editing',!!S.editDraft);
+  if(S.editDraft){el.innerHTML='<span><b>מצב עריכה:</b> לחץ על משבצת כדי להחליף או לרוקן אותה. משבצת שערכת מסומנת כמאושרת.</span><span class="acts" style="margin:0"><button class="btn p" id="drDone">סיום עריכה</button></span>';return}
+  el.innerHTML='<span>'+(got===n?'<b>כולם הגישו אילוצים לשבוע הזה.</b>':got+' מתוך '+n+' הגישו אילוצים לשבוע הזה.')+(dr?' בטיוטה '+dr+' שיבוצים מוצעים.':'')+'</span>'+
+    '<span class="acts" style="margin:0">'+(dr?'<button class="btn p" id="drOk">אשר טיוטה</button><button class="btn" id="drEdit">ערוך טיוטה</button><button class="btn" id="drRe">בנה מחדש</button><button class="btn d" id="drNo">בטל טיוטה</button>':'<button class="btn'+(got===n?' p':'')+'" id="drMake">בנה טיוטת סידור</button>')+'</span>';
 }
 $('draftBar').addEventListener('click',e=>{const id=e.target.id;
-  if(id==='drMake')buildDraft(false);else if(id==='drOk')approveDraft();else if(id==='drNo')dropDraft()});
+  if(id==='drMake')buildDraft(false);else if(id==='drOk'){S.editDraft=false;approveDraft()}else if(id==='drNo'){S.editDraft=false;dropDraft()}
+  else if(id==='drEdit'){S.editDraft=true;render();(window.innerWidth<=760?$('days'):$('tbl')).scrollIntoView({behavior:'smooth',block:'start'})}
+  else if(id==='drDone'){S.editDraft=false;render()}
+  else if(id==='drRe')rebuildDraft()});
+async function rebuildDraft(){const keep={};for(const[k,c]of Object.entries(S.cells))if(!c.d)keep[k]=c;S.cells=keep;await buildDraft(false)}
 
 // ---------------- picker ----------------
 let cur=null,pick='';
