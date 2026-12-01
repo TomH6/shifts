@@ -26,7 +26,7 @@ const isAM=s=>{const a=mins(s.start);return a==null||a<720};
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2000)}
 function cleanCfg(v){if(!v||!Array.isArray(v.shifts)||!Array.isArray(v.employees))return null;
   return{showSat:!!v.showSat,employees:v.employees.map(String),shifts:v.shifts.map(s=>({id:String(s.id),name:String(s.name||''),start:String(s.start||''),end:String(s.end||''),days:(s.days||[]).map(Number)}))}}
-function cleanCells(v){const o={};if(v&&v.cells&&typeof v.cells==='object')for(const[k,c]of Object.entries(v.cells))if(c&&c.n)o[k]={n:String(c.n),t:String(c.t||'')};return o}
+function cleanCells(v){const o={};if(v&&v.cells&&typeof v.cells==='object')for(const[k,c]of Object.entries(v.cells))if(c&&c.n)o[k]=c.d?{n:String(c.n),t:String(c.t||''),d:1}:{n:String(c.n),t:String(c.t||'')};return o}
 
 // ---------------- state ----------------
 const S={cfg:JSON.parse(JSON.stringify(DEF)),cells:{},avail:{},availW:{},mgrs:[],codes:{},phones:{},user:null,mgr:false,
@@ -96,7 +96,7 @@ function stats(){let gap=0,bad=0;for(const d of days())for(const s of S.cfg.shif
 // ---------------- render: schedule ----------------
 function cellHTML(s,d){
   const c=S.cells[s.id+'_'+d],need=s.days.includes(d);let cls='c',x='';
-  if(c?.n){if(S.mgr){const k=clash(c.n,d,s);if(k?.bad){cls+=' bad';x=k.txt}}if(/\?/.test(c.t||''))cls+=' tent';if(!S.mgr&&S.me&&c.n===S.me)cls+=' mine'}
+  if(c?.n){if(S.mgr){const k=clash(c.n,d,s);if(k?.bad){cls+=' bad';x=k.txt}}if(/\?/.test(c.t||''))cls+=' tent';if(c.d&&S.mgr){cls+=' draft';if(!x)x='טיוטה'}if(!S.mgr&&S.me&&c.n===S.me)cls+=' mine'}
   else if(need){cls+=' gap';x='חסר עובד'}else{cls+=' off';x='—'}
   const inner=c?.n?'<span class="n"><i class="dot" style="background:'+hue(c.n)+'"></i>'+esc(c.n)+'</span>'+(c.t?'<span class="x">'+esc(c.t)+'</span>':'')+(x?'<span class="x">'+esc(x)+'</span>':''):'<span class="x">'+esc(x)+'</span>';
   return '<button class="'+cls+'" data-s="'+esc(s.id)+'" data-d="'+d+'"'+(S.mgr?'':' disabled')+'>'+inner+'</button>';
@@ -128,6 +128,7 @@ function renderSched(){
     for(const d of ds)for(const s of S.cfg.shifts){const n=S.cells[s.id+'_'+d]?.n;if(n)cnt[n]=(cnt[n]||0)+1}
     const mx=Math.max(1,...Object.values(cnt));
     $('bars').innerHTML=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).map(([n,v])=>'<div class="br"><span>'+esc(n)+'</span><div class="trk"><div style="width:'+(v/mx*100)+'%;background:'+hue(n)+'"></div></div><span>'+v+'</span></div>').join('')}
+  renderDraftBar();
   if(!$('shot').hidden)refreshShot();
 }
 
@@ -192,9 +193,10 @@ function setTab(t){S.tab=t;document.querySelectorAll('nav button').forEach(b=>b.
 // ---------------- data wiring ----------------
 let unW=null,unA=null,unAW=null,unM=null,unC=null;
 function watchWeek(){if(unW)unW();S.cells={};const k=key(S.ws);
-  unW=store.watch('weeks/'+k,v=>{if(key(S.ws)!==k)return;S.cells=cleanCells(v);render()});
+  S.wLoaded=false;S.aLoaded=false;
+  unW=store.watch('weeks/'+k,v=>{if(key(S.ws)!==k)return;S.cells=cleanCells(v);S.drafted=!!(v&&v.drafted);S.wLoaded=true;maybeAutoDraft();render()});
   if(unA){unA();unA=null}S.avail={};
-  if(S.mgr)unA=store.watchCol('avail','week',k,list=>{if(key(S.ws)!==k)return;S.avail=toMap(list);render()});
+  if(S.mgr)unA=store.watchCol('avail','week',k,list=>{if(key(S.ws)!==k)return;S.avail=toMap(list);S.aLoaded=true;maybeAutoDraft();render()});
   render()}
 function watchAvailWeek(){if(unAW){unAW();unAW=null}S.availW={};avDraft=null;const k=key(S.aw);
   if(S.mgr)unAW=store.watchCol('avail','week',k,list=>{if(key(S.aw)!==k)return;S.availW=toMap(list);render()});render()}
@@ -215,6 +217,53 @@ function mgrChanged(){if(wasMgr===S.mgr)return;wasMgr=S.mgr;if(S.mgr&&store&&$('
   watchWeek();watchAvailWeek()}
 function toMap(list){const m={};for(const a of list)if(a&&a.name)m[String(a.name)]={days:a.days&&typeof a.days==='object'?a.days:{},note:String(a.note||'')};return m}
 let cfgT;const saveCfg=(now)=>{clearTimeout(cfgT);const go=()=>store.set('config/main',JSON.parse(JSON.stringify(S.cfg))).catch(fail);if(now===false)cfgT=setTimeout(go,600);else go();render()};
+
+// ---------------- draft engine ----------------
+function allSubmitted(){return S.cfg.employees.length>0&&S.cfg.employees.every(n=>S.avail[n])}
+async function buildDraft(auto){
+  const k=key(S.ws);let prev={};try{prev=cleanCells(await store.get('weeks/'+key(addD(S.ws,-7))))}catch(e){}
+  const cells=JSON.parse(JSON.stringify(S.cells)),ds=days(),emps=S.cfg.employees;
+  const cnt={};for(const e of emps)cnt[e]=0;for(const c of Object.values(cells))if(c.n in cnt)cnt[c.n]++;
+  const save=S.cells;S.cells=cells; // clash() reads S.cells
+  const slots=[];for(const d of ds)for(const s of S.cfg.shifts)if(s.days.includes(d)&&!cells[s.id+'_'+d])slots.push({s,d});
+  const cands=sl=>emps.filter(e=>!clash(e,sl.d,sl.s)?.bad);
+  slots.sort((a,b)=>cands(a).length-cands(b).length);
+  let filled=0,empty=0;
+  for(const sl of slots){
+    const list=cands(sl);if(!list.length){empty++;continue}
+    const score=e=>{let v=cnt[e]*10;
+      if(prev[sl.s.id+'_'+sl.d]?.n===e)v-=25;                         // same slot as last week
+      if(Object.values(prev).some((c,i)=>c.n===e)&&Object.keys(prev).some(kk=>kk.startsWith(sl.s.id+'_')&&prev[kk].n===e))v-=8; // did this shift last week
+      if(S.cfg.shifts.some(o=>o.id!==sl.s.id&&cells[o.id+'_'+sl.d]?.n===e))v+=30; // already working that day
+      if(!S.avail[e])v+=20;                                             // didn't submit constraints
+      return v};
+    list.sort((a,b)=>score(a)-score(b)||emps.indexOf(a)-emps.indexOf(b));
+    const e=list[0];cells[sl.s.id+'_'+sl.d]={n:e,t:'',d:1};cnt[e]++;filled++}
+  S.cells=save;
+  if(!filled&&!auto){toast(empty?'לא נמצאו עובדים פנויים למשבצות החסרות':'אין משבצות ריקות');return}
+  S.cells=cells;S.drafted=true;render();
+  try{await store.set('weeks/'+k,{cells,drafted:true,at:Date.now()})}catch(e){fail(e)}
+  toast((auto?'כולם הגישו – נבנתה טיוטה: ':'נבנתה טיוטה: ')+filled+' שיבוצים'+(empty?', '+empty+' משבצות בלי מועמד':''));
+}
+let autoBusy=false;
+function maybeAutoDraft(){
+  if(!S.mgr||!S.wLoaded||!S.aLoaded||S.drafted||autoBusy)return;
+  if(Object.keys(S.cells).length||!allSubmitted())return;
+  if(S.ws<sunday(new Date()))return; // never for past weeks
+  autoBusy=true;buildDraft(true).finally(()=>{autoBusy=false});
+}
+async function approveDraft(){const cells={};for(const[k,c]of Object.entries(S.cells))cells[k]={n:c.n,t:c.t||''};
+  S.cells=cells;render();try{await store.set('weeks/'+key(S.ws),{cells,drafted:true,at:Date.now()})}catch(e){fail(e)}toast('הטיוטה אושרה')}
+async function dropDraft(){const cells={};for(const[k,c]of Object.entries(S.cells))if(!c.d)cells[k]=c;
+  S.cells=cells;render();try{await store.set('weeks/'+key(S.ws),{cells,drafted:true,at:Date.now()})}catch(e){fail(e)}toast('הטיוטה בוטלה')}
+function renderDraftBar(){
+  const el=$('draftBar');if(!S.mgr){el.hidden=true;return}el.hidden=false;
+  const n=S.cfg.employees.length,got=S.cfg.employees.filter(e=>S.avail[e]).length,dr=Object.values(S.cells).filter(c=>c.d).length;
+  el.innerHTML='<span>'+(got===n?'<b>כולם הגישו אילוצים לשבוע הזה.</b>':got+' מתוך '+n+' הגישו אילוצים לשבוע הזה.')+(dr?' בטיוטה '+dr+' שיבוצים מוצעים – אפשר לשנות כל משבצת.':'')+'</span>'+
+    '<span class="acts" style="margin:0">'+(dr?'<button class="btn p" id="drOk">אשר טיוטה</button><button class="btn d" id="drNo">בטל טיוטה</button>':'<button class="btn'+(got===n?' p':'')+'" id="drMake">בנה טיוטת סידור</button>')+'</span>';
+}
+$('draftBar').addEventListener('click',e=>{const id=e.target.id;
+  if(id==='drMake')buildDraft(false);else if(id==='drOk')approveDraft();else if(id==='drNo')dropDraft()});
 
 // ---------------- picker ----------------
 let cur=null,pick='';
