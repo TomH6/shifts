@@ -129,7 +129,7 @@ function renderSched(){
     const mx=Math.max(1,...Object.values(cnt));
     $('bars').innerHTML=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).map(([n,v])=>'<div class="br"><span>'+esc(n)+'</span><div class="trk"><div style="width:'+(v/mx*100)+'%;background:'+hue(n)+'"></div></div><span>'+v+'</span></div>').join('')}
   renderDraftBar();
-  if(!$('shot').hidden)refreshShot();
+  refreshShot();
 }
 
 // ---------------- render: constraints ----------------
@@ -415,14 +415,20 @@ async function buildShot(){
   $('shot').src=URL.createObjectURL(shotBlob);
   return shotBlob;
 }
-function refreshShot(){clearTimeout(shotT);shotT=setTimeout(buildShot,200)}
-$('share').onclick=async()=>{
-  // build synchronously-ish, then share (user activation lasts ~5s)
-  const blob=await buildShot();$('shot').hidden=false;
+let shotDirty=true;
+function refreshShot(){shotDirty=true;clearTimeout(shotT);shotT=setTimeout(()=>buildShot().then(()=>{shotDirty=false}),300)}
+// iPhone Safari only opens the share sheet if share() is called right away in the tap,
+// so the image is kept ready in the background and shared without waiting.
+function shareNow(blob){
   const file=new File([blob],'סידור-עבודה-'+key(S.ws)+'.png',{type:'image/png'});
   if(navigator.canShare&&navigator.canShare({files:[file]})){
-    try{await navigator.share({files:[file],title:'סידור עבודה'})}catch(e){if(e.name!=='AbortError')toast('לחיצה ארוכה על התמונה כדי לשתף')}
+    navigator.share({files:[file],title:'סידור עבודה'}).catch(e=>{if(e&&e.name!=='AbortError')toast('לחיצה ארוכה על התמונה כדי לשתף')});
   }else{const a=document.createElement('a');a.href=$('shot').src;a.download=file.name;document.body.appendChild(a);a.click();a.remove();toast('התמונה נשמרה')}
+}
+$('share').onclick=()=>{
+  $('shot').hidden=false;
+  if(shotBlob&&!shotDirty){shareNow(shotBlob);return}
+  clearTimeout(shotT);buildShot().then(b=>{shotDirty=false;toast('התמונה מוכנה – לחץ שוב לשיתוף')});
 };
 
 // ---------------- boot ----------------

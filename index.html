@@ -11,10 +11,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
+/* explicit light/dark values (older iPhones lack light-dark()) */
+:root{--l0:#14231a;--l1:#5d6f63;--l2:#7a5c00;--l3:#c62a1c;--l4:#dfe7e0;--l5:#dff1ff;--l6:#e3efe5;--l7:#f4f7f2;--l8:#fde7e4;--l9:#fff;--l10:#fff6d6}
+@media (prefers-color-scheme:dark){:root{--l0:#e8f0ea;--l1:#9db0a3;--l2:#f2d36b;--l3:#ff7b6b;--l4:#2a3a2f;--l5:#14304a;--l6:#1d3324;--l7:#0e1610;--l8:#3a1814;--l9:#16211a;--l10:#3a3112}}
 :root{color-scheme:light dark;
---bg:light-dark(#f4f7f2,#0e1610);--sheet:light-dark(#fff,#16211a);--ink:light-dark(#14231a,#e8f0ea);
---mute:light-dark(#5d6f63,#9db0a3);--line:light-dark(#dfe7e0,#2a3a2f);--leaf:#1f5a32;--leaf2:light-dark(#e3efe5,#1d3324);
---gold:#f2b705;--gap:light-dark(#fff6d6,#3a3112);--bad:light-dark(#c62a1c,#ff7b6b);--badbg:light-dark(#fde7e4,#3a1814);--me:light-dark(#dff1ff,#14304a)}
+--bg:var(--l7);--sheet:var(--l9);--ink:var(--l0);
+--mute:var(--l1);--line:var(--l4);--leaf:#1f5a32;--leaf2:var(--l6);
+--gold:#f2b705;--gap:var(--l10);--bad:var(--l3);--badbg:var(--l8);--me:var(--l5)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -56,7 +59,7 @@ tbody th{text-align:start;padding:10px 12px;font-weight:500;font-size:15px;line-
 .c .n{font-weight:500;font-size:16px;display:flex;align-items:center;gap:6px}
 .c .x{font-size:12px;color:var(--mute)}
 .dot{width:9px;height:9px;border-radius:50%;flex:none;display:inline-block}
-.c.gap{background:var(--gap)}.c.gap .x{color:light-dark(#7a5c00,#f2d36b)}
+.c.gap{background:var(--gap)}.c.gap .x{color:var(--l2)}
 .c.off{background:repeating-linear-gradient(135deg,transparent 0 7px,var(--line) 7px 8px)}
 .c.bad{background:var(--badbg)}.c.bad .x{color:var(--bad);font-weight:500}
 .c.tent .n{opacity:.75;font-style:italic}
@@ -135,7 +138,7 @@ body.editing .c{cursor:pointer}body.editing .c:hover{background:var(--me)}
 .emp .n{display:flex;align-items:center;gap:6px;font-weight:500}
 .emp small{color:var(--mute);font-size:13px;line-height:1.2}
 .emp.sel{border:2px solid var(--leaf);background:var(--leaf2)}
-.emp.warn small{color:light-dark(#7a5c00,#f2d36b)}.emp.bad small{color:var(--bad)}
+.emp.warn small{color:var(--l2)}.emp.bad small{color:var(--bad)}
 .pk .add{margin-top:12px}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:10}
 .toast.on{opacity:1}
