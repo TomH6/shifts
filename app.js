@@ -163,6 +163,7 @@ function renderAvail(){
     Object.entries(AV).map(([v,t])=>'<button type="button" data-v="'+v+'" class="'+((avDraft.days[d]||'ok')===v?'on':'')+'" aria-pressed="'+((avDraft.days[d]||'ok')===v)+'">'+t+'</button>').join('')+'</div></div>').join(''):'<p class="note">קודם בחר את השם שלך.</p>';
   if(document.activeElement!==$('avNote'))$('avNote').value=avDraft.note;
   $('avSend').disabled=!S.me;
+  {const dl=deadline(S.aw);$('avIntro').textContent='סמן לכל יום אם אתה יכול לעבוד, ולחץ "שלח". יש להגיש עד יום רביעי '+dm(dl)+' בשעה 13:00.'}
   $('avState').innerHTML=mine?'<span class="ok">✓ האילוצים שלך לשבוע הזה נשלחו</span>':'עוד לא נשלחו אילוצים לשבוע הזה';
 }
 
@@ -219,6 +220,8 @@ function toMap(list){const m={};for(const a of list)if(a&&a.name)m[String(a.name
 let cfgT;const saveCfg=(now)=>{clearTimeout(cfgT);const go=()=>store.set('config/main',JSON.parse(JSON.stringify(S.cfg))).catch(fail);if(now===false)cfgT=setTimeout(go,600);else go();render()};
 
 // ---------------- draft engine ----------------
+// deadline for submitting constraints: Wednesday 13:00 of the week before
+function deadline(ws){const d=addD(ws,-4);d.setHours(13,0,0,0);return d}
 function allSubmitted(){return S.cfg.employees.length>0&&S.cfg.employees.every(n=>S.avail[n])}
 async function buildDraft(auto){
   const k=key(S.ws);let prev={};try{prev=cleanCells(await store.get('weeks/'+key(addD(S.ws,-7))))}catch(e){}
@@ -243,13 +246,14 @@ async function buildDraft(auto){
   if(!filled&&!auto){toast(empty?'לא נמצאו עובדים פנויים למשבצות החסרות':'אין משבצות ריקות');return}
   S.cells=cells;S.drafted=true;render();
   try{await store.set('weeks/'+k,{cells,drafted:true,at:Date.now()})}catch(e){fail(e)}
-  toast((auto?'כולם הגישו – נבנתה טיוטה: ':'נבנתה טיוטה: ')+filled+' שיבוצים'+(empty?', '+empty+' משבצות בלי מועמד':''));
+  toast((auto?(allSubmitted()?'כולם הגישו – נבנתה טיוטה: ':'עבר המועד (רביעי 13:00) – נבנתה טיוטה: '):'נבנתה טיוטה: ')+filled+' שיבוצים'+(empty?', '+empty+' משבצות בלי מועמד':''));
 }
 let autoBusy=false;
 function maybeAutoDraft(){
   if(!S.mgr||!S.wLoaded||!S.aLoaded||S.drafted||autoBusy)return;
-  if(Object.keys(S.cells).length||!allSubmitted())return;
+  if(Object.keys(S.cells).length)return;
   if(S.ws<sunday(new Date()))return; // never for past weeks
+  if(!allSubmitted()&&Date.now()<deadline(S.ws).getTime())return;
   autoBusy=true;buildDraft(true).finally(()=>{autoBusy=false});
 }
 async function approveDraft(){const cells={};for(const[k,c]of Object.entries(S.cells))cells[k]={n:c.n,t:c.t||''};
@@ -262,7 +266,8 @@ function renderDraftBar(){
   if(!dr)S.editDraft=false;
   document.body.classList.toggle('editing',!!S.editDraft);
   if(S.editDraft){el.innerHTML='<span><b>מצב עריכה:</b> לחץ על משבצת כדי להחליף או לרוקן אותה. משבצת שערכת מסומנת כמאושרת.</span><span class="acts" style="margin:0"><button class="btn p" id="drDone">סיום עריכה</button></span>';return}
-  el.innerHTML='<span>'+(got===n?'<b>כולם הגישו אילוצים לשבוע הזה.</b>':got+' מתוך '+n+' הגישו אילוצים לשבוע הזה.')+(dr?' בטיוטה '+dr+' שיבוצים מוצעים.':'')+'</span>'+
+  const dl=deadline(S.ws),dlTxt=Date.now()<dl.getTime()&&got<n?' טיוטה תיבנה אוטומטית כשכולם יגישו, או ביום רביעי '+dm(dl)+' ב-13:00.':'';
+  el.innerHTML='<span>'+(got===n?'<b>כולם הגישו אילוצים לשבוע הזה.</b>':got+' מתוך '+n+' הגישו אילוצים לשבוע הזה.')+(dr?'':dlTxt)+(dr?' בטיוטה '+dr+' שיבוצים מוצעים.':'')+'</span>'+
     '<span class="acts" style="margin:0">'+(dr?'<button class="btn p" id="drOk">אשר טיוטה</button><button class="btn" id="drEdit">ערוך טיוטה</button><button class="btn" id="drRe">בנה מחדש</button><button class="btn d" id="drNo">בטל טיוטה</button>':'<button class="btn'+(got===n?' p':'')+'" id="drMake">בנה טיוטת סידור</button>')+'</span>';
 }
 $('draftBar').addEventListener('click',e=>{const id=e.target.id;
